@@ -1,0 +1,184 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MathQuest 500</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101426;color:#fff;font-family:Tahoma,Arial}
+header{text-align:center;padding:30px 15px;background:linear-gradient(130deg,#6548d8,#19224a);border-radius:0 0 28px 28px}
+header h1{font-size:29px;margin:0}
+header p{color:#ddd5ff;font-size:13px}
+main{max-width:760px;margin:auto;padding:17px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.stat{background:#202a47;padding:14px 5px;text-align:center;border-radius:14px;font-size:12px}
+.stat b{display:block;color:#b9a5ff;font-size:20px;margin-top:8px}
+.progress{height:9px;background:#303955;border-radius:20px;margin:15px 0;overflow:hidden}
+.bar{height:100%;width:0;background:#a58aff;transition:.3s}
+h2{font-size:19px}
+.levels{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.level{padding:13px 2px;background:#202a47;border:1px solid #3c4768;color:white;border-radius:10px;font-size:13px}
+.level.done{background:#17664e}
+.level.current{background:#7055dc}
+.level:disabled{opacity:.3}
+.panel{margin-top:22px;background:#202a47;padding:19px;border-radius:18px;border:1px solid #39466a}
+.tag{color:#b6a4ff;font-size:12px}
+.question{font-size:21px;line-height:2;margin:20px 0}
+input{width:100%;padding:15px;border-radius:11px;background:#111a31;border:1px solid #536080;color:white;font-size:18px}
+button{cursor:pointer;font-family:inherit}
+.action{width:100%;padding:14px;border:0;border-radius:11px;background:#785de2;color:white;font-size:15px;margin-top:10px}
+.hint{background:#354267}
+.result{line-height:2;margin-top:15px;font-size:14px}
+.small{font-size:12px;color:#aab4d2}
+</style>
+</head>
+<body>
+<header>
+<h1>⚡ MATH QUEST 500</h1>
+<p>۵۰۰ مرحله تا قهرمانی ریاضی!</p>
+</header>
+
+<main>
+<div class="stats">
+<div class="stat">⭐ امتیاز<b id="score">0</b></div>
+<div class="stat">🏆 مرحله<b id="stage">1</b></div>
+<div class="stat">✅ پیشرفت<b id="percent">0%</b></div>
+</div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+
+<h2>🗺️ نقشه ماجراجویی</h2>
+<p class="small">مراحل را یکی‌یکی باز کن و به قهرمانی برس!</p>
+<div class="levels" id="levels"></div>
+
+<div class="panel">
+<h2 id="title">مرحله ۱</h2>
+<div class="tag" id="topic">سطح آسان | چهار عمل اصلی</div>
+<div class="question" id="question"></div>
+<input id="answer" placeholder="جواب خود را بنویس..." inputmode="decimal">
+<button class="action" onclick="check()">بررسی پاسخ 🎯</button>
+<button class="action hint" onclick="showHint()">💡 راهنمایی</button>
+<div class="result" id="result"></div>
+<button class="action" id="next" onclick="next()" hidden>مرحله بعدی ←</button>
+</div>
+</main>
+
+<script>
+const groups=[
+{start:1,end:50,name:"چهار عمل اصلی",difficulty:"آسان"},
+{start:51,end:100,name:"کسر، اعشار و درصد",difficulty:"آسان"},
+{start:101,end:150,name:"توان و رادیکال",difficulty:"متوسط"},
+{start:151,end:200,name:"نسبت و تناسب",difficulty:"متوسط"},
+{start:201,end:250,name:"معادلات",difficulty:"متوسط"},
+{start:251,end:300,name:"هندسه",difficulty:"متوسط"},
+{start:301,end:350,name:"جبر پیشرفته",difficulty:"سخت"},
+{start:351,end:400,name:"مسائل ترکیبی",difficulty:"سخت"},
+{start:401,end:450,name:"هوش و منطق",difficulty:"خیلی سخت"},
+{start:451,end:500,name:"چالش نهایی",difficulty:"استادانه"}
+];
+
+const bank=[
+["۵ + ۷ چند می‌شود؟","12","۵ را با ۷ جمع کن.","۵+۷=۱۲"],
+["۱۵ × ۴ چند می‌شود؟","60","۱۵ را چهار بار جمع کن.","۱۵×۴=۶۰"],
+["۸۱ تقسیم بر ۹ چند می‌شود؟","9","۹ ضربدر چه عددی می‌شود ۸۱؟","۹×۹=۸۱"],
+["اگر x+۸=۲۰ باشد، x چند است؟","12","۸ را از دو طرف کم کن.","x=۲۰-۸=۱۲"],
+["مساحت مربعی با ضلع ۷ چقدر است؟","49","ضلع را در خودش ضرب کن.","۷×۷=۴۹"],
+["۲ به توان ۵ چند است؟","32","پنج بار عدد ۲ را در هم ضرب کن.","۲×۲×۲×۲×۲=۳۲"],
+["جذر ۱۴۴ چیست؟","12","چه عددی ضربدر خودش ۱۴۴ می‌شود؟","۱۲×۱۲=۱۴۴"],
+["اگر ۳x=۴۵ باشد x چند است؟","15","دو طرف را بر ۳ تقسیم کن.","x=۴۵÷۳=۱۵"],
+["۲۵ درصد ۲۰۰ چند است؟","50","یک‌چهارم ۲۰۰ را حساب کن.","۲۰۰÷۴=۵۰"],
+["مجموع زاویه‌های داخلی مثلث چند درجه است؟","180","سه زاویه مثلث را با هم جمع کن.","مجموع همیشه ۱۸۰ درجه است."],
+["اگر x²=۱۶۹ و x مثبت باشد، x چیست؟","13","جذر ۱۶۹ را بگیر.","x=√۱۶۹=۱۳"],
+["سه‌چهارم به اضافه یک‌چهارم چند می‌شود؟","1","مخرج‌ها برابرند.","۴/۴=۱"]
+];
+
+let unlocked=Number(localStorage.getItem("mq2_unlocked"))||1;
+let score=Number(localStorage.getItem("mq2_score"))||0;
+let done=JSON.parse(localStorage.getItem("mq2_done")||"[]");
+let selected=1;
+let solved=false;
+
+function group(n){return groups.find(g=>n>=g.start&&n<=g.end)}
+function question(n){
+if(n<=bank.length)return {q:bank[n-1][0],a:bank[n-1][1],h:bank[n-1][2],s:bank[n-1][3]};
+let g=group(n),p=n-g.start+1;
+let a,b;
+if(n<=50){a=p+3;b=p+6;return {q:`حاصل ${a} + ${b} چند است؟`,a:String(a+b),h:"دو عدد را با هم جمع کن.",s:`${a}+${b}=${a+b}`};}
+if(n<=100){a=p*2;return {q:`نصف عدد ${a} چقدر است؟`,a:String(a/2),h:"عدد را بر ۲ تقسیم کن.",s:`${a}÷۲=${a/2}`};}
+if(n<=150){a=p%10+2;return {q:`${a} به توان ۲ چند است؟`,a:String(a*a),h:"عدد را در خودش ضرب کن.",s:`${a}×${a}=${a*a}`};}
+if(n<=200){a=p%10+2;return {q:`اگر نسبت ۲ به ${a} باشد، مجموع دو عدد با همین نسبت و با واحد ${a+2} چقدر است؟`,a:String((2+a)*(a+2)),h:"ابتدا مجموع قسمت‌های نسبت را پیدا کن.",s:`(۲+${a})×${a+2}=${(2+a)*(a+2)}`};}
+if(n<=250){a=p%20+5;b=p%8+2;return {q:`اگر x + ${b} = ${a+b} باشد، x چند است؟`,a:String(a),h:"عدد ثابت را از دو طرف کم کن.",s:`x=${a+b}-${b}=${a}`};}
+if(n<=300){a=p%10+2;return {q:`مساحت مربعی با ضلع ${a} چقدر است؟`,a:String(a*a),h:"ضلع را در خودش ضرب کن.",s:`${a}×${a}=${a*a}`};}
+if(n<=350){a=p%12+2;return {q:`حاصل ۲x + ۳x اگر x=${a} باشد چند است؟`,a:String(5*a),h:"ابتدا ضریب‌ها را جمع کن.",s:`۵×${a}=${5*a}`};}
+if(n<=400){a=p%15+3;b=p%10+2;return {q:`حاصل ${a}×${b} + ${a} چیست؟`,a:String(a*b+a),h:"اول ضرب را انجام بده.",s:`${a*b}+${a}=${a*b+a}`};}
+if(n<=450){a=p%15+5;return {q:`دنباله ۲، ۴، ۶، ۸، ... عدد بعدی چیست؟`,a:"10",h:"به اختلاف بین اعداد توجه کن.",s:"هر بار ۲ واحد اضافه می‌شود."};}
+a=p%20+5;return {q:`اگر عددی را در ۳ ضرب کنیم و ۵ واحد اضافه کنیم، با عدد ${a} شروع کنیم، جواب چیست؟`,a:String(3*a+5),h:"اول ضرب در ۳ و سپس جمع ۵ را انجام بده.",s:`۳×${a}+۵=${3*a+5}`};
+}
+
+function normalize(v){
+return v.trim().replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))
+.replace(/٫/g,".").replace(/,/g,"");
+}
+
+function render(){
+document.getElementById("score").textContent=score;
+document.getElementById("stage").textContent=unlocked;
+let pct=Math.round(done.length/500*100);
+document.getElementById("percent").textContent=pct+"%";
+document.getElementById("bar").style.width=pct+"%";
+let box=document.getElementById("levels");
+box.innerHTML="";
+for(let i=1;i<=500;i++){
+let b=document.createElement("button");
+b.className="level"+(done.includes(i)?" done":"")+(i===unlocked?" current":"");
+b.textContent=done.includes(i)?"✓ "+i:i;
+b.disabled=i>unlocked;
+b.onclick=()=>load(i);
+box.appendChild(b);
+}
+}
+
+function load(n){
+selected=n;solved=done.includes(n);
+let g=group(n),q=question(n);
+document.getElementById("title").textContent="مرحله "+n;
+document.getElementById("topic").textContent=g.name+" | سطح "+g.difficulty;
+document.getElementById("question").textContent=q.q;
+document.getElementById("answer").value="";
+document.getElementById("result").textContent="";
+document.getElementById("next").hidden=!solved||n===500;
+}
+
+function check(){
+let q=question(selected);
+let val=normalize(document.getElementById("answer").value);
+if(!val){document.getElementById("result").textContent="اول جواب را بنویس!";return;}
+if(val===q.a){
+if(!done.includes(selected)){
+done.push(selected);score+=10;
+unlocked=Math.max(unlocked,Math.min(500,selected+1));
+localStorage.setItem("mq2_done",JSON.stringify(done));
+localStorage.setItem("mq2_score",score);
+localStorage.setItem("mq2_unlocked",unlocked);
+}
+solved=true;
+document.getElementById("result").innerHTML="🎉 آفرین! پاسخ درست است.<br>⭐ ۱۰ امتیاز گرفتی.<br><b>راه‌حل:</b> "+q.s;
+document.getElementById("next").hidden=selected===500;
+render();
+}else{
+document.getElementById("result").textContent="❌ هنوز درست نیست! دوباره تلاش کن.";
+}
+}
+function showHint(){
+document.getElementById("result").textContent="💡 راهنمایی: "+question(selected).h;
+}
+function next(){
+if(selected<500&&selected<unlocked)load(selected+1);
+}
+render();load(1);
+</script>
+</body>
+  </html>
+  
